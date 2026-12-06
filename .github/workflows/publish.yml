@@ -1,0 +1,95 @@
+# Publishes Bitsformer to PyPI when you create a GitHub Release (or run it by hand for TestPyPI).
+#
+# One-time setup (no password or token is stored anywhere; PyPI trusts this workflow):
+#   1. PyPI -> your account -> Publishing -> "Add a new pending publisher":
+#        project name bitsformer, owner = your GitHub user, repository = this repo,
+#        workflow publish.yml, environment pypi
+#      Do the same on https://test.pypi.org with environment testpypi.
+#   2. GitHub repo -> Settings -> Environments -> create "pypi" and "testpypi".
+#      On "pypi", add yourself as a required reviewer so a release waits for your approval.
+# To release: change the version in pyproject.toml AND src/bitsformer/__init__.py, update CHANGELOG.md,
+# commit, then create a GitHub Release whose tag is v<version> (for example v0.1.0).
+name: publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:                 # manual run: publishes to TestPyPI only
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The tag must match the version
+        if: github.event_name == 'release'
+        run: |
+          python - <<'PY'
+          import os, re, tomllib
+          version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          init = re.search(r'__version__ = "([^"]+)"', open("src/bitsformer/__init__.py").read()).group(1)
+          tag = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          assert version == init == tag, f"pyproject {version}, __init__ {init}, tag {tag}: they must match"
+          PY
+      - run: pip install build twine
+      - run: python -m build
+      - run: twine check dist/*
+      - name: The built wheel installs and imports
+        run: |
+          python -m venv /tmp/check
+          /tmp/check/bin/pip install torch --index-url https://download.pytorch.org/whl/cpu
+          /tmp/check/bin/pip install dist/*.whl
+          /tmp/check/bin/python -c "import bitsformer; print(bitsformer.__version__)"
+          /tmp/check/bin/bitsformer --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -e ".[dev,hf,deepspeed]"
+      - run: pytest -q
+
+  testpypi:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write                # lets PyPI check who is publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    if: github.event_name == 'release'
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

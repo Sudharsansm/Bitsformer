@@ -1,0 +1,21 @@
+{
+  "model_type": "bitsformer_dense",
+  "vocab_size": 260,
+  "hidden_size": 128,
+  "num_hidden_layers": 4,
+  "num_attention_heads": 4,
+  "num_key_value_heads": 2,
+  "ffn_hidden_size": 320,
+  "rope_theta": 10000.0,
+  "rope_scaling": 1.0,
+  "kv_mode": "gqa",
+  "mla_latent_dim": 32,
+  "mla_rope_dim": 8,
+  "kv_cache_bits": 16,
+  "num_experts": 0,
+  "experts_per_token": 2,
+  "moe_aux_weight": 0.01,
+  "weight_bits": 16,
+  "initializer_range": 0.02,
+  "dropout": 0.0
+}

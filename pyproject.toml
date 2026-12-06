@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bitsformer"
+version = "0.1.0"
+description = "Byte-level language models with adaptive patches and local/global attention"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Sudharsan SM", email = "Sudharsanmani423@gmail.com" }]
+dependencies = ["torch>=2.1", "safetensors>=0.4"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+deepspeed = ["deepspeed>=0.20"]
+hf = ["transformers>=5.0"]
+
+[project.scripts]
+bitsformer = "bitsformer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
