@@ -1,152 +1,153 @@
-# Bitsformer
+<p align="center">
+  <img src="D:/BitS/Bitsformer/Bitsformer-0.1.0/Bitsformer/docs/bitsformer.png" width="500" alt="Bitscrape">
+</p>
 
-Bitsformer is a modular AI architecture and model-development library designed to provide a unified
-foundation for building, training, and deploying diverse categories of neural network models through
-reusable architectural components and extensible modality-specific implementations.
+<p align="center">
+  <a href="https://pypi.org/project/bitsformer/"><img alt="PyPI" src="https://img.shields.io/pypi/v/bitsformer.svg"></a>
+  <a href="https://pypi.org/project/bitsformer/"><img alt="Python" src="https://img.shields.io/pypi/pyversions/bitsformer.svg"></a>
+  <a href="https://github.com/Sudharsansm/Bitsformer/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/Sudharsansm/Bitsformer.svg?color=blue"></a>
+  <a href="https://github.com/Sudharsansm/Bitsformer/releases"><img alt="GitHub release" src="https://img.shields.io/github/release/Sudharsansm/Bitsformer.svg"></a>
+</p>
 
-The core is the byte-level architecture of the proposal **"A Byte from Everything"** (Sudharsan SM, Bitsophia
-Research): raw bytes, short causal patches, attention mostly in a local window and sometimes over everything.
-The names follow the style of Hugging Face `transformers`.
+<h3 align="center">
+  <p>Byte-level models - A Byte from Everything</p>
+</h3>
 
-> **Status: research code, version 0.1.0.** The tests check that the implementation is consistent, and the
-> toy runs show that each model type can learn. Neither shows that Bitsformer is better than other models.
-> On real text in a short run, the plain dense byte model did better. No pretrained weights are included.
-> Nothing has been run on a GPU or TPU.
+**Bitsformer** "A Byte from Everything" is a modular AI architecture and model-development library designed to provide a unified foundation for building, training, and deploying diverse categories of neural network models through reusable architectural components and extensible modality-specific implementations. Bytes are cut into short causal patches. Most attention stays in a local window, and a few layers look at everything. Because every file is bytes, one design can read any kind of data, with no tokenizer and no vocabulary file.
 
-## Easy words
+The names follow the style of Hugging Face Transformers (`AutoModelForCausalLM`, `AutoTokenizer`,
+`Trainer`, `save_pretrained`), so the code feels familiar.
+
+> **Status: research code, version 0.1.0.** The tests check that the code is consistent, and the toy runs show
+> that each model type can learn. They do not show that Bitsformer is better than other models. On real text
+> in a short run, the plain dense byte model did better. **No pretrained weights are included.** Only CPU has
+> been tested. See [Honest limits](#honest-limits).
+
+<table>
+<tr>
+<td><b>Easy words</b><br>Five words do everything: <code>learn</code>, <code>ask</code>, <code>test</code>, <code>save</code>, <code>load</code>. Eleven tasks.</td>
+<td><b>Any data</b><br>Images, video, audio, series and tables become bytes and go through the paper's own model.</td>
+<td><b>Big-model training</b><br>DDP, FSDP and DeepSpeed (ZeRO 0 to 3) with one setting.</td>
+<td><b>Deploy</b><br>OpenAI-style server, Docker image, Hugging Face export.</td>
+</tr>
+</table>
+
+## Try a model
+
+Install Bitsformer with PyTorch. Python 3.9 or newer.
+
+```bash
+pip install bitsformer
+```
+or
+```bash
+uv add bitsformer
+```
+
+Teach a small model and ask it something. This trains in seconds on a CPU.
 
 ```python
 import bitsformer as bf
 
 ai = bf.Bitsformer("classify")
 ai.learn([("great film", "happy"), ("awful film", "unhappy")] * 8)
-print(ai.ask("great film"))
+print(ai.ask("great film"))     # happy
 ai.save("my_ai")
 ```
 
-Eleven tasks, five words (`learn`, `ask`, `test`, `save`, `load`). Start with
-[`docs/EASY_GUIDE.md`](docs/EASY_GUIDE.md).
+Start with the [Easy guide](docs/EASY_GUIDE.md). It lists the eleven tasks and the data each one needs.
 
-## Everything as bytes
+## Set up your coding agent
 
-`bf.ByteBitsformer` turns images, video, audio, series and tables into bytes and reads them with the paper's own
-architecture (classify, describe, make, forecast, segment). Tested on toy tasks only. See
-[`docs/BYTE_NATIVE.md`](docs/BYTE_NATIVE.md). The Transformers-style names exist too: `AutoModelForCausalLM`,
-`AutoModelForSequenceClassification`, `AutoModelForSeq2SeqLM`, `AutoModelForImageClassification`, ...,
-`AutoTokenizer`, `AutoConfig`.
+Copy this prompt into your coding agent. It makes the agent read the docs in this repo first.
 
-## Hardware
+```text
+I'm building with Bitsformer (https://github.com/Sudharsansm/Bitsformer). Before you write code:
 
-`device="auto"` picks CPU, NVIDIA or AMD GPU, Intel GPU, Apple silicon or TPU. **Only CPU has been tested.**
-Run `bitsformer check --device cuda` on your machine first. See [`docs/HARDWARE.md`](docs/HARDWARE.md).
-
-## Works with other tools
-
-```python
-bf.TrainingArguments(strategy="fsdp")                      # or "deepspeed", with zero_stage=0..3
+1. Check the version with `python -c "import bitsformer; print(bitsformer.__version__)"`.
+2. Read README.md, then docs/EASY_GUIDE.md and docs/ARCHITECTURE.md in the repo.
+3. Run `bitsformer --help` and `bitsformer blocks` to see the commands and building blocks.
+4. Do not assume pretrained weights exist. Train a model first, or ask me for one.
 ```
 
-```bash
-bitsformer export-hf --model out/final --output-dir hf     # then load with Hugging Face Transformers
-bitsformer serve --model out/final                         # OpenAI-style /v1 endpoints, on this machine
-```
-
-FSDP and DeepSpeed were tested with 2 CPU processes only. **vLLM and llama.cpp are not supported.**
-Details and limits: [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md).
-
-## Deploy
-
-```bash
-docker build -t bitsformer:0.1.0 .
-docker run -p 127.0.0.1:8000:8000 -e BITSFORMER_API_KEY -v "$PWD/out/m/final:/model:ro" bitsformer:0.1.0
-```
-
-Read [`docs/DEPLOY.md`](docs/DEPLOY.md) first: you need your own trained model, and one server process handles
-one model call at a time. Apache-2.0 licence. Changes: [`CHANGELOG.md`](CHANGELOG.md).
-
-## Install
-
-```bash
-pip install -e ".[dev]"      # Python 3.9+, torch 2.1+, safetensors; dev adds pytest
-pytest                       # about a minute and a half on a 2-core CPU
-```
-
-## Quick start
+## Run models
 
 ```python
 import bitsformer as bf
 
-model = bf.create("tiny")                                   # a language model, untrained
-print(bf.generate(model, "Once upon", max_new_bytes=50))    # noise until trained
-model.save_pretrained("my_model"); model = bf.load("my_model")
-
-mm = bf.build_model(["image", "text"], "classification", num_labels=3)   # compose your own
+model = bf.create("tiny")                                  # a language model, untrained
+print(bf.generate(model, "Once upon", max_new_bytes=50))   # noise until you train it
+model.save_pretrained("my_model")
+model = bf.load("my_model")
 ```
 
-## Three layers
+- [Generate](docs/GUIDE.md): `generate`, `stream`, `beam_search`, `chat`, `speculative_generate`, `pipeline`.
+- [Transformers-style names](docs/ARCHITECTURE.md): `AutoModelForCausalLM`, `AutoModelForSequenceClassification`,
+  `AutoModelForSeq2SeqLM`, `AutoModelForImageClassification` and many more, plus `AutoTokenizer` and `AutoConfig`.
+- [Model types](docs/MODEL_TYPES.md): language, encoder-decoder, masked LM, classification, tagging, question
+  answering, multiple choice, embeddings, image, video and audio models, detection, segmentation, speech,
+  time series, tabular and decision models.
 
-| layer | modules |
-|---|---|
-| Foundation | `core` `attention` `patch` `memory` `encoder` `decoder` |
-| Model architectures | `models` `vision` `audio` `multimodal` |
-| Developer tools | `training` `inference` `evaluation` `deploy`, command line |
+## Everything as bytes
 
-Details, the composed-model design and how to add a model family: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+`ByteBitsformer` turns data into bytes, then reads it with the whole paper architecture.
 
-**One core, not automatic support for everything.** The tensor-based media models share only the global model;
-the byte path (`ByteBitsformer`) uses the whole paper architecture but suits small signals. Each model still
-needs its own training data.
+```python
+import math
+import bitsformer as bf
 
-## Model types
+series = [math.sin(i / 3) + 0.3 * math.sin(i / 7) for i in range(400)]
+ai = bf.ByteBitsformer("forecast", "series", device="cpu")
+ai.learn(series[:300], steps=500)             # learn from the first 300 numbers
+print(ai.test(series[300:])["average_error"])  # error on numbers it has not seen
+```
 
-Language modelling, encoder-decoder, masked LM, classification, tagging, question answering, multiple choice,
-embeddings, preference and chat tuning; image, video and audio classification; segmentation and detection;
-image, video and speech to text; multi-image chat; text-to-speech; time series; tabular; decision models; and
-your own combinations. See [`docs/MODEL_TYPES.md`](docs/MODEL_TYPES.md). Everything outside text goes beyond
-the paper, which defers images, audio and video.
+Tasks: `classify`, `describe`, `make`, `forecast`, `segment`. Kinds: `image`, `video`, `audio`, `series`,
+`table`. Tested on toy tasks only. Details: [docs/BYTE_NATIVE.md](docs/BYTE_NATIVE.md).
 
-## Developer tools
-
-| need | use |
-|---|---|
-| train | `Trainer`, `DistillationTrainer`, `DPOTrainer`; stages, bf16, clipping, resume (not with FSDP/DeepSpeed), DDP, FSDP, DeepSpeed |
-| fine-tune | `load_backbone`, `apply_lora` / `save_adapter` / `merge_lora`, `finetune-chat` |
-| run | `generate`, `stream`, `beam_search`, `chat`, `speculative_generate`, `pipeline` |
-| evaluate | `bitsformer.evaluation` |
-| shrink | `quantize_weights` (int8), `convert_precision` (fp16, bf16) |
-| move | `to_pytorch`, `from_pytorch`, `export_model` (`torch.export`) |
-| serve | `bitsformer serve --model folder` (OpenAI-style `/v1`) |
-| Transformers | `bitsformer export-hf` |
-
-Limits of the deployment tools:
-
-* **Export** works for tensor-input models only, with fixed input shapes. Models that read or write bytes
-  cannot be exported, because patch cutting depends on the data.
-* **The server** is for local use: text tasks only, no TLS, one model call at a time. See `docs/DEPLOY.md`.
-* **Conversion** is between Bitsformer folders and a plain PyTorch file. It does not convert other libraries'
-  checkpoints. A smaller file loads back into 32-bit parameters.
-
-## Train a language model (the paper's stages)
+## Train models
 
 ```bash
 bitsformer train-patcher --preset tiny --data texts/ --output-dir out/patcher --max-steps 5000
 bitsformer calibrate --preset tiny --patcher out/patcher/final --data texts/ --target 4
-bitsformer train --preset tiny --set entropy_threshold=3.2 --patcher out/patcher/final \
-    --data texts/ --context-stages "256:15000,1024:5000" --lr 3e-4 --output-dir out/tiny   # use YOUR threshold
+bitsformer train --preset tiny --patcher out/patcher/final --data texts/ \
+    --context-stages "256:15000,1024:5000" --lr 3e-4 --output-dir out/tiny
 bitsformer generate --model out/tiny/final --prompt "Once upon a time"
 ```
 
-Or `python examples/train_on_text.py texts/`. Several GPUs: `torchrun --nproc_per_node N -m bitsformer.cli
-train ...` (DDP; tested with 2 CPU processes only).
+- **Trainer**: stages 1 to 4 of the paper, bf16, gradient clipping, resume, callbacks, `DistillationTrainer`, `DPOTrainer`.
+- **Fine-tune**: `load_backbone`, `apply_lora`, `save_adapter`, `merge_lora`, `finetune-chat`.
+- **Many GPUs**: `bf.TrainingArguments(strategy="fsdp")`, or `strategy="deepspeed", zero_stage=0..3`,
+  or `torchrun --nproc_per_node N -m bitsformer.cli train ...`.
+  Tested with 2 CPU processes only. Resume does not work with FSDP or DeepSpeed.
+- **Sweep the learning rate.** On one recall test 1e-3 stayed at chance, while 3e-4 reached 48%.
 
-**Sweep the learning rate.** On one recall test 1e-3 stayed at chance, while 3e-4 reached 48% exact match.
+See [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) and [docs/HARDWARE.md](docs/HARDWARE.md).
 
-Other commands: `bitsformer --help`.
+## Serve and deploy
+
+```bash
+bitsformer serve --model out/tiny/final            # OpenAI-style /v1 endpoints on this machine
+bitsformer export-hf --model out/tiny/final --output-dir hf   # load with Hugging Face Transformers
+```
+
+```bash
+docker build -t bitsformer:0.1.0 .
+docker run -p 127.0.0.1:8000:8000 -e BITSFORMER_API_KEY -v "$PWD/out/tiny/final:/model:ro" bitsformer:0.1.0
+```
+
+- **Server**: `/v1/models`, `/v1/completions`, `/v1/chat/completions` (with streaming), `/health`, `/ready`,
+  `/metrics`, API key, request limits, graceful stop.
+- **Shrink**: `quantize_weights` (int8), `convert_precision` (fp16, bf16).
+- **Move**: `to_pytorch`, `from_pytorch`, `export_model` (`torch.export`, tensor-input models only).
+
+Read [docs/DEPLOY.md](docs/DEPLOY.md) first. One server process handles one model call at a time.
 
 ## Sizes
 
-`size[-variant]`, for example `tiny`, `small-mla`, `dense-tiny`. Variants: `mha`, `mla`, `int8`, `tiered`,
-`tiered3`, `fixed`, `surprisal`, `global`, `ngram`. Any setting can be changed: `bf.create("tiny", attention_window=64)`.
+Name a size and a variant: `tiny`, `small-mla`, `dense-tiny`. Variants: `mha`, `mla`, `int8`, `tiered`,
+`tiered3`, `fixed`, `surprisal`, `global`, `ngram`. Any setting can be changed:
+`bf.create("tiny", attention_window=64)`.
 
 | size | Bitsformer parameters | dense byte baseline |
 |---|---|---|
@@ -158,54 +159,56 @@ Other commands: `bitsformer --help`.
 | xl | 8.70 B | 8.47 B |
 | xxl | 25.4 B | 25.0 B |
 | xxxl | 55.6 B | 55.0 B |
-| 1t | 994.4 B | not listed |
-| 5t | 4.92 T | not listed |
-| 10t | 9.93 T | not listed |
+| 1t / 5t / 10t | 994 B / 4.92 T / 9.93 T | not listed |
 
-Sizes above `small` were only counted. `1t`, `5t` and `10t` are definitions and budget estimates
-(`bitsformer sizes`, `bitsformer plan 10t --gpus 4096`): **this library cannot train them**, since it has no tensor or pipeline parallelism, and its FSDP and DeepSpeed
-training has only been tried at toy size.
+Sizes above `small` were only counted. The `1t`, `5t` and `10t` sizes are definitions and budget estimates
+(`bitsformer sizes`, `bitsformer plan 10t --gpus 4096`). **This library cannot train them**, because it has no
+tensor or pipeline parallelism.
 
-## Toy results (one seed, 2-core CPU, tiny made-up tasks)
+## Honest limits
 
-These show that the parts can learn. They say nothing about quality on real data.
+- **Not shown to be better than a Transformer.** On 20 Python files, held-out bits per byte were 3.14 for
+  Bitsformer and 2.84 for the dense byte model (lower is better; the run is too short to rank them).
+- **No pretrained weights.** You train your own model.
+- **CPU only tested.** Run `bitsformer check --device cuda` on your machine first.
+- **FSDP and DeepSpeed** were tried with 2 CPU processes at toy size.
+- **vLLM and llama.cpp are not supported.** The Hugging Face export covers language models only, with no
+  KV cache and no padding.
+- **Server**: text tasks only, one model call at a time, no independent security review.
+- **Docker image** is written but was not built in the test environment.
+- Cached generation handles one sequence at a time. Patch cutting is a Python loop, slow at large GPU batches.
+- Everything outside text goes beyond the paper, which defers images, audio and video.
 
-`python examples/all_model_types.py`: 13 text, media and caption types, each 1.00 on unseen examples.
+Full record: [docs/PAPER_COMPLIANCE.md](docs/PAPER_COMPLIANCE.md). Check a model with
+`bf.architecture_report(model)`.
 
-`python examples/advanced_features.py`:
+## Documentation
 
-| check | score |
+| | |
 |---|---|
-| composed image + text model (needs both inputs; chance 0.50) | 1.00 |
-| mixture of experts, classification | 1.00 |
-| chat, then new behaviour through LoRA | 1.00 / 1.00 |
-| two-image chat | 1.00 |
-| segmentation (foreground IoU) | 1.00 |
-| detection (one box per image) | 1.00 |
-| text-to-speech (waveform variance explained) | 1.00 |
-| forecasting (mean error; repeating the last value: 2.53) | 0.02 |
-| tabular | 0.97 |
-| decision model | 0.99 |
-| byte-by-byte image generation (memorising 2 patterns only) | 1.00 |
+| [Easy guide](docs/EASY_GUIDE.md) | Eleven tasks, five words |
+| [Guide](docs/GUIDE.md) | Generate, train, evaluate |
+| [Architecture](docs/ARCHITECTURE.md) | Layers, composed models, how to add a model family |
+| [Model types](docs/MODEL_TYPES.md) | Every model and its data |
+| [Byte native](docs/BYTE_NATIVE.md) | Images, video, audio, series, tables |
+| [Integrations](docs/INTEGRATIONS.md) | FSDP, DeepSpeed, Transformers, OpenAI-style server |
+| [Hardware](docs/HARDWARE.md) | CPU, GPU, TPU |
+| [Deploy](docs/DEPLOY.md) | Docker, nginx, PyPI |
+| [Paper compliance](docs/PAPER_COMPLIANCE.md) | What follows the paper and what does not |
+| [Glossary](docs/GLOSSARY.md) | Words explained |
 
-Reversing a 4-digit number (`examples/translate_toy.py`): 100 of 100 unseen.
+## Develop
 
-**Where Bitsformer did not win:** on 20 Python standard-library files, 300 steps per stage, held-out bits per
-byte were **3.14 for Bitsformer and 2.84 for the dense byte model** (lower is better; the run is far too
-short to rank them). On a two-pair recall task at lr 1e-3, dense reached 57% and Bitsformer with 4-byte
-patches 34%.
+```bash
+git clone https://github.com/Sudharsansm/Bitsformer
+cd Bitsformer
+pip install -e ".[dev]"
+pytest -q            # 319 tests, about 4 minutes on a 2-core CPU
+```
 
-## How closely this follows the paper
+Extras: `pip install "bitsformer[hf]"` for Transformers, `"bitsformer[deepspeed]"` for DeepSpeed.
+Security issues: see [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
-Text models follow the paper. Other model types reuse only its global model. The section-by-section record,
-the choices made where the paper is silent, and what is not built are in
-[`docs/PAPER_COMPLIANCE.md`](docs/PAPER_COMPLIANCE.md). Check a model with `bf.architecture_report(model)`.
+## License
 
-## Limits
-
-* Cached generation handles one sequence at a time. Training and full forward passes are batched.
-* Patch cutting is a Python loop, which will be slow on GPUs at large batch sizes.
-* Tiered memory does not combine with MLA, the 8-bit cache or the encoder-decoder; its training path uses
-  O(T²) memory.
-* Media models take tensors; there is no file loading.
-* Licence: Apache-2.0 (`LICENSE`).
+Apache-2.0. See [LICENSE](LICENSE).
