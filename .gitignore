@@ -1,12 +1,13 @@
 __pycache__/
 *.egg-info/
 .pytest_cache/
-build/
-dist/
+/build/
+/dist/
 .env
-out/
-outputs/
-models/
-certs/
+# local training output, served models and TLS files (root level only: src/bitsformer/models is source code)
+/out/
+/outputs/
+/models/
+/certs/
 *.safetensors
 *.pt
