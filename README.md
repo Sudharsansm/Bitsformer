@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="D:/BitS/Bitsformer/Bitsformer-0.1.0/Bitsformer/docs/bitsformer.png" width="500" alt="Bitscrape">
+  <img src="https://raw.githubusercontent.com/Sudharsansm/Bitsformer/main/docs/bitsformer.png" width="500" alt="Bitscrape">
 </p>
 
 <p align="center">
